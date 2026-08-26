@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ultimate Brick Breaker Deluxe</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background: radial-gradient(circle at center, #0b1326 0%, #040812 100%);
+            color: #fff;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        /* NEON GLASSMORPHISM UI PANEL */
+        #ui-panel {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 15px;
+            padding: 10px 25px;
+            background: rgba(15, 23, 42, 0.75);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(0, 210, 255, 0.3);
+            border-radius: 50px;
+            box-shadow: 0 0 20px rgba(0, 210, 255, 0.2);
+        }
+
+        .ui-item {
+            font-size: 16px;
+            font-weight: 800;
+            letter-spacing: 1.5px;
+            text-shadow: 0 0 8px rgba(255, 255, 255, 0.3);
+        }
+
+        .ui-value {
+            font-size: 20px;
+            margin-left: 5px;
+        }
+
+        #sound-btn {
+            background: transparent;
+            border: 1px solid #00d2ff;
+            color: #00d2ff;
+            padding: 5px 12px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.2s;
+        }
+
+        #sound-btn:hover {
+            background: #00d2ff;
+            color: #040d1a;
+            box-shadow: 0 0 10px #00d2ff;
+        }
+
+        #game-container {
+            position: relative;
+        }
+
+        canvas {
+            border: 3px solid rgba(0, 210, 255, 0.8);
+            border-radius: 12px;
+            box-shadow: 0 0 30px rgba(0, 210, 255, 0.3), inset 0 0 15px rgba(0, 0, 0, 0.8);
+            background-color: #040d1a;
+            cursor: crosshair;
+            display: block;
+        }
+
+        /* OVERLAY CARDS */
+        .overlay-card {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(4, 13, 26, 0.92);
+            backdrop-filter: blur(8px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border: 3px solid #00d2ff;
+            border-radius: 12px;
+            box-sizing: border-box;
+            z-index: 10;
+        }
+
+        #game-over-screen {
+            border-color: #ff4757;
+            box-shadow: inset 0 0 50px rgba(255, 71, 87, 0.3);
+            display: none;
+        }
+
+        .overlay-card h1 {
+            font-size: 40px;
+            color: #00d2ff;
+            text-shadow: 0 0 20px rgba(0, 210, 255, 0.8);
+            margin: 10px 0;
+            text-align: center;
+        }
+
+        #game-over-screen h1 {
+            color: #ff4757;
+            text-shadow: 0 0 20px rgba(255, 71, 87, 0.9);
+            font-size: 46px;
+        }
+
+        #game-over-img {
+            width: 160px;
+            height: 160px;
+            object-fit: contain;
+            margin-bottom: 10px;
+            filter: drop-shadow(0 0 15px rgba(255, 71, 87, 0.6));
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .action-btn {
+            padding: 14px 38px;
+            font-size: 20px;
+            font-weight: 800;
+            color: #040d1a;
+            background: linear-gradient(135deg, #00d2ff, #0082e6);
+            border: none;
+            border-radius: 30px;
+            cursor: pointer;
+            box-shadow: 0 0 15px rgba(0, 210, 255, 0.6);
+            transition: 0.3s ease;
+            margin-top: 15px;
+        }
+
+        .action-btn:hover {
+            transform: scale(1.08);
+            box-shadow: 0 0 25px rgba(0, 210, 255, 1);
+        }
+
+        #restart-btn {
+            background: linear-gradient(135deg, #ff4757, #ff6b81);
+            color: #fff;
+            box-shadow: 0 0 15px rgba(255, 71, 87, 0.6);
+        }
+
+        #restart-btn:hover {
+            box-shadow: 0 0 25px rgba(255, 71, 87, 1);
+        }
+
+        /* FULL SCREEN JUMPSCARE OVERLAY */
+        #jumpscare-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background-color: #000;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+        }
+
+        #jumpscare-img {
+            max-width: 90%;
+            max-height: 90%;
+            object-fit: contain;
+            filter: drop-shadow(0 0 30px #ff0000);
+            animation: shake 0.1s infinite alternate;
+        }
+
+        @keyframes shake {
+            0% { transform: scale(1.1) translate(10px, 10px) rotate(0deg); }
+            20% { transform: scale(1.2) translate(-10px, -15px) rotate(-2deg); }
+            40% { transform: scale(1.1) translate(-15px, 10px) rotate(2deg); }
+            60% { transform: scale(1.25) translate(15px, 5px) rotate(0deg); }
+            80% { transform: scale(1.1) translate(5px, -10px) rotate(1deg); }
+            100% { transform: scale(1.2) translate(-5px, -5px) rotate(-1deg); }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- CUSTOM SCREAM AUDIO FILE (Palitan ang filename kung iba pangalan ng audio mo) -->
+    <audio id="scream-audio" src="wally scream.mp3" preload="auto"></audio>
+
+    <div id="ui-panel">
+        <div class="ui-item">SCORE: <span id="score" class="ui-value" style="color: #00d2ff;">1</span></div>
+        <div class="ui-item">BALLS: <span id="balls" class="ui-value" style="color: #ff4757;">1</span></div>
+        <div class="ui-item">SKILL: <span id="skill-ui" class="ui-value" style="color: #a55eea;">NONE</span></div>
+        <button id="sound-btn" onclick="toggleMusic()">🎵 BGM: ON</button>
+    </div>
+
+    <div id="game-container">
+        <!-- START SCREEN -->
+        <div id="start-screen" class="overlay-card">
+            <h1>BRICK BREAKER<br><span style="font-size:20px; color:#fff; letter-spacing: 2px;">FOR-LOOPS EDITION</span></h1>
+            <button class="action-btn" onclick="startGame()">START GAME</button>
+        </div>
+
+        <!-- GAME OVER CARD SCREEN -->
+        <div id="game-over-screen" class="overlay-card">
+            <!-- PALITAN ANG src BELOW NG IYONG PNG IMAGE FILE -->
+            <img id="game-over-img" src="../img/wally.png" alt="Game Over Image">
+            <h1>YOU LOSE!</h1>
+            <p style="font-size: 20px; color: #a4b0be; margin: 5px 0;">FINAL SCORE: <span id="final-score" style="color: #00d2ff; font-weight: bold;">0</span></p>
+            <button id="restart-btn" class="action-btn" onclick="restartGame()">RESTART GAME</button>
+        </div>
+
+        <canvas id="gameCanvas" width="600" height="750"></canvas>
+    </div>
+
+    <!-- FULL SCREEN JUMPSCARE OVERLAY -->
+    <div id="jumpscare-overlay">
+        <!-- PALITAN ANG src NG IYONG JUMPSCARE PNG/IMAGE -->
+        <img id="jumpscare-img" src="../img/wally.png" alt="Jumpscare">
+    </div>
+
+    <script>
+        const canvas = document.getElementById("gameCanvas");
+        const ctx = canvas.getContext("2d");
+
+        const scoreUI = document.getElementById("score");
+        const ballsUI = document.getElementById("balls");
+        const skillUI = document.getElementById("skill-ui");
+        const startScreen = document.getElementById("start-screen");
+        const gameOverScreen = document.getElementById("game-over-screen");
+        const finalScoreUI = document.getElementById("final-score");
+        const soundBtn = document.getElementById("sound-btn");
+        const jumpscareOverlay = document.getElementById("jumpscare-overlay");
+        const screamAudio = document.getElementById("scream-audio");
+
+        const COLS = 8;
+        const ROWS = 9;
+        const BLOCK_SIZE = canvas.width / COLS;
+        const DEAD_LINE_Y = (ROWS - 1) * BLOCK_SIZE;
+
+        let level = 1;
+        let totalBalls = 1;
+        let extraBallsGained = 0;
+        let doubleAimTurns = 0;
+        let isGameStarted = false;
+        let isAiming = true;
+        let isShooting = false;
+        
+        let mouseX = canvas.width / 2;
+        let mouseY = 0;
+
+        const basePos = { x: canvas.width / 2, y: canvas.height - 25 };
+        let nextBaseX = null;
+
+        let balls = [];
+        let items = [];
+        let blocks = [];
+        let particles = [];
+        const MAX_PARTICLES = 120;
+        const colors = ["#ff4757", "#ffa502", "#2ed573", "#1e90ff", "#9b59b6"];
+
+        // WEB AUDIO SYSTEM (EXPLOSION & BGM)
+        let audioCtx;
+        let musicTimer = null;
+        let isMusicMuted = false;
+
+        function initAudio() {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+        }
+
+        function playExplosionSound() {
+            initAudio();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(150, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+
+            gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.3);
+        }
+
+        const bgmNotes = [110, 130.81, 146.83, 164.81, 130.81, 110, 98, 110];
+        let noteIdx = 0;
+
+        function startBGM() {
+            if (musicTimer) return;
+            musicTimer = setInterval(() => {
+                if (isMusicMuted || !isGameStarted) return;
+                initAudio();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(bgmNotes[noteIdx], audioCtx.currentTime);
+
+                gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.35);
+
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.35);
+
+                noteIdx = (noteIdx + 1) % bgmNotes.length;
+            }, 280);
+        }
+
+        function toggleMusic() {
+            isMusicMuted = !isMusicMuted;
+            soundBtn.textContent = isMusicMuted ? "🎵 BGM: OFF" : "🎵 BGM: ON";
+            soundBtn.style.color = isMusicMuted ? "#ff4757" : "#00d2ff";
+            soundBtn.style.borderColor = isMusicMuted ? "#ff4757" : "#00d2ff";
+        }
+
+        // CONTROLS
+        canvas.addEventListener("mousemove", (e) => {
+            const rect = canvas.getBoundingClientRect();
+            mouseX = e.clientX - rect.left;
+            mouseY = e.clientY - rect.top;
+        });
+
+        canvas.addEventListener("click", () => {
+            if (isGameStarted && isAiming && !isShooting) {
+                isAiming = false;
+                isShooting = true;
+                shootBalls();
+            }
+        });
+
+        function startGame() {
+            startScreen.style.display = "none";
+            gameOverScreen.style.display = "none";
+            isGameStarted = true;
+            initAudio();
+            startBGM();
+            spawnRow();
+            requestAnimationFrame(gameLoop);
+        }
+
+        // JUMPSCARE & GAME OVER TRIGGER
+        function triggerGameOver() {
+            isGameStarted = false;
+            finalScoreUI.textContent = level;
+
+            // 1. Ipakita ang Jumpscare at patugtugin ang MP3 scream sound
+            jumpscareOverlay.style.display = "flex";
+            if (screamAudio) {
+                screamAudio.currentTime = 0;
+                screamAudio.play().catch(e => console.log("Audio play error:", e));
+            }
+
+            // 2. Pagkalipas ng 1.5 seconds, i-hide ang jumpscare at ipakita ang Game Over Card UI
+            setTimeout(() => {
+                jumpscareOverlay.style.display = "none";
+                gameOverScreen.style.display = "flex";
+            }, 1500);
+        }
+
+        function restartGame() {
+            document.location.reload();
+        }
+
+        function getValidAngle(offset = 0) {
+            let baseAngle = Math.atan2(mouseY - basePos.y, mouseX - basePos.x);
+            let angle = baseAngle + offset;
+            
+            const minAngle = -Math.PI + 0.08; 
+            const maxAngle = -0.08;
+
+            if (angle > maxAngle) angle = maxAngle;
+            if (angle < minAngle) angle = minAngle;
+            return angle;
+        }
+
+        function spawnRow() {
+            let overflow = false;
+
+            for (let b of blocks) {
+                b.row += 1;
+                b.targetY = b.row * BLOCK_SIZE;
+                if (b.row >= ROWS - 1) overflow = true;
+            }
+
+            for (let i = items.length - 1; i >= 0; i--) {
+                const it = items[i];
+                it.row += 1;
+                it.targetY = it.row * BLOCK_SIZE;
+                if (it.timer !== undefined) {
+                    it.timer -= 1;
+                    if (it.timer <= 0) items.splice(i, 1);
+                }
+            }
+
+            for (let c = 0; c < COLS; c++) {
+                const rand = Math.random();
+                const spawnY = 0;
+                const targetY = 1 * BLOCK_SIZE;
+
+                if (rand < 0.35) {
+                    blocks.push({ col: c, row: 1, currentY: spawnY, targetY: targetY, hp: level, type: "square", color: colors[(level - 1) % colors.length] });
+                } else if (rand < 0.45) {
+                    const dir = Math.floor(Math.random() * 4);
+                    blocks.push({ col: c, row: 1, currentY: spawnY, targetY: targetY, hp: level, type: "triangle", dir: dir, color: colors[(level - 1) % colors.length] });
+                } else if (rand < 0.52) {
+                    blocks.push({ col: c, row: 1, currentY: spawnY, targetY: targetY, hp: Math.ceil(level/2), type: "bomb", color: "#ff4757" });
+                } else if (rand < 0.62) {
+                    items.push({ col: c, row: 1, currentY: spawnY, targetY: targetY, type: "plusBall" });
+                } else if (rand < 0.64) { 
+                    items.push({ col: c, row: 1, currentY: spawnY, targetY: targetY, type: "doubleAim", timer: 5 });
+                } else if (rand < 0.66) { 
+                    items.push({ col: c, row: 1, currentY: spawnY, targetY: targetY, type: "splitNode", timer: 5 });
+                }
+            }
+
+            if (overflow) {
+                setTimeout(triggerGameOver, 300);
+            }
+        }
+
+        function shootBalls() {
+            const angle1 = getValidAngle(0);
+            const angle2 = doubleAimTurns > 0 ? getValidAngle(0.3) : null;
+            const speed = 12;
+            let fired = 0;
+
+            const interval = setInterval(() => {
+                balls.push({
+                    x: basePos.x + Math.cos(angle1) * 20,
+                    y: basePos.y + Math.sin(angle1) * 20,
+                    dx: Math.cos(angle1) * speed,
+                    dy: Math.sin(angle1) * speed,
+                    radius: 6,
+                    active: true,
+                    splitCooldown: 0
+                });
+
+                if (angle2 !== null) {
+                    balls.push({
+                        x: basePos.x + Math.cos(angle2) * 20,
+                        y: basePos.y + Math.sin(angle2) * 20,
+                        dx: Math.cos(angle2) * speed,
+                        dy: Math.sin(angle2) * speed,
+                        radius: 6,
+                        active: true,
+                        splitCooldown: 0
+                    });
+                }
+
+                fired++;
+                if (fired >= totalBalls) clearInterval(interval);
+            }, 60);
+        }
+
+        function createParticles(x, y, color, count = 8) {
+            if (particles.length > MAX_PARTICLES) return;
+            for (let i = 0; i < count; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const speed = Math.random() * 3 + 1;
+                particles.push({
+                    x: x, y: y,
+                    dx: Math.cos(angle) * speed,
+                    dy: Math.sin(angle) * speed,
+                    size: Math.random() * 3 + 2,
+                    color: color,
+                    alpha: 1
+                });
+            }
+        }
+
+        function drawDeadLine() {
+            ctx.save();
+            ctx.beginPath();
+            ctx.setLineDash([8, 6]);
+            ctx.moveTo(0, DEAD_LINE_Y);
+            ctx.lineTo(canvas.width, DEAD_LINE_Y);
+            ctx.strokeStyle = "#ff4757";
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            ctx.fillStyle = "rgba(255, 71, 87, 0.4)";
+            ctx.font = "bold 10px sans-serif";
+            ctx.textAlign = "right";
+            ctx.fillText("DANGER ZONE", canvas.width - 10, DEAD_LINE_Y - 4);
+            ctx.restore();
+        }
+
+        function drawSingleAimLine(angle, color) {
+            let currX = basePos.x;
+            let currY = basePos.y;
+            let dirX = Math.cos(angle) * 14;
+            let dirY = Math.sin(angle) * 14;
+
+            ctx.beginPath();
+            for (let i = 0; i < 22; i++) {
+                currX += dirX;
+                currY += dirY;
+                if (currX <= 5 || currX >= canvas.width - 5) dirX *= -1;
+
+                ctx.arc(currX, currY, 2.5, 0, Math.PI * 2);
+                ctx.fillStyle = color;
+                ctx.fill();
+                ctx.beginPath();
+            }
+        }
+
+        function drawAimLine() {
+            if (!isAiming) return;
+            const angle1 = getValidAngle(0);
+            drawSingleAimLine(angle1, "rgba(0, 210, 255, 0.8)");
+
+            if (doubleAimTurns > 0) {
+                const angle2 = getValidAngle(0.3);
+                drawSingleAimLine(angle2, "rgba(165, 94, 234, 0.9)");
+            }
+        }
+
+        function drawCannon() {
+            const validAngle = getValidAngle(0);
+
+            ctx.save();
+            ctx.translate(basePos.x, basePos.y);
+            ctx.rotate(validAngle + Math.PI / 2);
+
+            ctx.fillStyle = "#4a5568";
+            ctx.fillRect(-10, -35, 20, 35);
+
+            ctx.fillStyle = doubleAimTurns > 0 ? "#a55eea" : "#00d2ff";
+            ctx.fillRect(-12, -38, 24, 6);
+            ctx.fillRect(-10, -20, 20, 3);
+            ctx.restore();
+
+            ctx.beginPath();
+            ctx.arc(basePos.x, basePos.y, 18, 0, Math.PI * 2);
+            ctx.fillStyle = "#2d3748";
+            ctx.fill();
+            ctx.strokeStyle = doubleAimTurns > 0 ? "#a55eea" : "#00d2ff";
+            ctx.lineWidth = 3;
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.arc(basePos.x, basePos.y, 8, 0, Math.PI * 2);
+            ctx.fillStyle = doubleAimTurns > 0 ? "#a55eea" : "#00d2ff";
+            ctx.fill();
+        }
+
+        function drawBlocks() {
+            for (let b of blocks) {
+                if (b.currentY === undefined) b.currentY = b.targetY;
+                b.currentY += (b.targetY - b.currentY) * 0.15;
+
+                const x = b.col * BLOCK_SIZE;
+                const y = b.currentY;
+
+                if (b.type === "square") {
+                    ctx.fillStyle = b.color;
+                    ctx.fillRect(x + 3, y + 3, BLOCK_SIZE - 6, BLOCK_SIZE - 6);
+                } else if (b.type === "bomb") {
+                    ctx.fillStyle = "#2b0404";
+                    ctx.fillRect(x + 3, y + 3, BLOCK_SIZE - 6, BLOCK_SIZE - 6);
+                    ctx.strokeStyle = "#ff3300";
+                    ctx.lineWidth = 3;
+                    ctx.strokeRect(x + 5, y + 5, BLOCK_SIZE - 10, BLOCK_SIZE - 10);
+                    ctx.fillStyle = "#ff9900";
+                    ctx.fillRect(x + 6, y + 6, 8, 8);
+                    ctx.fillRect(x + BLOCK_SIZE - 14, y + 6, 8, 8);
+                } else if (b.type === "triangle") {
+                    ctx.fillStyle = b.color;
+                    ctx.beginPath();
+                    if (b.dir === 0) { ctx.moveTo(x+3, y+3); ctx.lineTo(x+BLOCK_SIZE-3, y+3); ctx.lineTo(x+3, y+BLOCK_SIZE-3); }
+                    else if (b.dir === 1) { ctx.moveTo(x+3, y+3); ctx.lineTo(x+BLOCK_SIZE-3, y+3); ctx.lineTo(x+BLOCK_SIZE-3, y+BLOCK_SIZE-3); }
+                    else if (b.dir === 2) { ctx.moveTo(x+BLOCK_SIZE-3, y+3); ctx.lineTo(x+BLOCK_SIZE-3, y+BLOCK_SIZE-3); ctx.lineTo(x+3, y+BLOCK_SIZE-3); }
+                    else { ctx.moveTo(x+3, y+3); ctx.lineTo(x+BLOCK_SIZE-3, y+BLOCK_SIZE-3); ctx.lineTo(x+3, y+BLOCK_SIZE-3); }
+                    ctx.closePath();
+                    ctx.fill();
+                }
+
+                ctx.fillStyle = "#fff";
+                ctx.font = "bold 16px sans-serif";
+                ctx.textAlign = "center";
+                ctx.textBaseline = "middle";
+                ctx.fillText(b.type === "bomb" ? "💣" + b.hp : b.hp, x + BLOCK_SIZE / 2, y + BLOCK_SIZE / 2);
+            }
+
+            for (let it of items) {
+                if (it.currentY === undefined) it.currentY = it.targetY;
+                it.currentY += (it.targetY - it.currentY) * 0.15;
+
+                const x = it.col * BLOCK_SIZE + BLOCK_SIZE / 2;
+                const y = it.currentY + BLOCK_SIZE / 2;
+
+                ctx.beginPath();
+                ctx.arc(x, y, 14, 0, Math.PI * 2);
+
+                if (it.type === "plusBall") {
+                    ctx.fillStyle = "#2ed573";
+                    ctx.fill();
+                    ctx.fillStyle = "#fff";
+                    ctx.font = "bold 12px sans-serif";
+                    ctx.fillText("+1", x, y);
+                } else if (it.type === "doubleAim") {
+                    ctx.fillStyle = "#00d2ff";
+                    ctx.fill();
+                    ctx.fillStyle = "#040d1a";
+                    ctx.font = "bold 11px sans-serif";
+                    ctx.fillText("🎯", x, y - 2);
+                } else if (it.type === "splitNode") {
+                    ctx.fillStyle = "#a55eea";
+                    ctx.fill();
+                    ctx.fillStyle = "#fff";
+                    ctx.font = "bold 11px sans-serif";
+                    ctx.fillText("🔀", x, y - 2);
+                }
+
+                if (it.timer !== undefined) {
+                    ctx.fillStyle = "#ff4757";
+                    ctx.font = "bold 10px sans-serif";
+                    ctx.fillText("⏳" + it.timer, x, y + 18);
+                }
+            }
+        }
+
+        function explode(col, row) {
+            playExplosionSound();
+            const centerX = col * BLOCK_SIZE + BLOCK_SIZE / 2;
+            const centerY = row * BLOCK_SIZE + BLOCK_SIZE / 2;
+            createParticles(centerX, centerY, "#ff3300", 20);
+
+            for (let i = blocks.length - 1; i >= 0; i--) {
+                const b = blocks[i];
+                if (Math.abs(b.col - col) <= 1 && Math.abs(b.row - row) <= 1) {
+                    b.hp -= 5;
+                    if (b.hp <= 0) {
+                        const bx = b.col * BLOCK_SIZE + BLOCK_SIZE / 2;
+                        const by = (b.currentY || b.targetY) + BLOCK_SIZE / 2;
+                        createParticles(bx, by, b.color || "#ff3300", 8);
+                        blocks.splice(i, 1);
+                    }
+                }
+            }
+        }
+
+        function gameLoop() {
+            if (!isGameStarted) return;
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            drawDeadLine();
+            drawAimLine();
+            drawBlocks();
+
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.dx;
+                p.y += p.dy;
+                p.alpha -= 0.04;
+                if (p.alpha <= 0) {
+                    particles.splice(i, 1);
+                    continue;
+                }
+                ctx.globalAlpha = p.alpha;
+                ctx.fillStyle = p.color;
+                ctx.fillRect(p.x, p.y, p.size, p.size);
+            }
+            ctx.globalAlpha = 1.0;
+
+            let activeCount = 0;
+            let newBallsBuffer = [];
+
+            for (let i = 0; i < balls.length; i++) {
+                const ball = balls[i];
+                if (!ball.active) continue;
+
+                activeCount++;
+                ball.x += ball.dx;
+                ball.y += ball.dy;
+
+                if (ball.splitCooldown > 0) ball.splitCooldown--;
+
+                if (ball.x - ball.radius <= 0 || ball.x + ball.radius >= canvas.width) ball.dx *= -1;
+                if (ball.y - ball.radius <= 0) ball.dy *= -1;
+
+                if (ball.y + ball.radius >= canvas.height - 25) {
+                    ball.active = false;
+                    if (nextBaseX === null) nextBaseX = ball.x;
+                }
+
+                for (let j = items.length - 1; j >= 0; j--) {
+                    const it = items[j];
+                    const ix = it.col * BLOCK_SIZE + BLOCK_SIZE / 2;
+                    const iy = (it.currentY || it.targetY) + BLOCK_SIZE / 2;
+                    
+                    if (Math.hypot(ball.x - ix, ball.y - iy) < ball.radius + 14) {
+                        if (it.type === "plusBall") {
+                            extraBallsGained++;
+                            createParticles(ix, iy, "#2ed573", 6);
+                            items.splice(j, 1);
+                        } else if (it.type === "doubleAim") {
+                            doubleAimTurns = 3;
+                            skillUI.textContent = "DOUBLE AIM (3 Turns)";
+                            skillUI.style.color = "#00d2ff";
+                            createParticles(ix, iy, "#00d2ff", 10);
+                            items.splice(j, 1);
+                        } else if (it.type === "splitNode" && ball.splitCooldown === 0) {
+                            ball.splitCooldown = 15;
+                            createParticles(ball.x, ball.y, "#a55eea", 8);
+                            
+                            if (balls.length + newBallsBuffer.length < 150) { 
+                                newBallsBuffer.push({
+                                    x: ball.x, y: ball.y,
+                                    dx: -ball.dx, dy: ball.dy,
+                                    radius: 6, active: true, splitCooldown: 15
+                                });
+                            }
+                        }
+                    }
+                }
+
+                for (let j = blocks.length - 1; j >= 0; j--) {
+                    const b = blocks[j];
+                    const bx = b.col * BLOCK_SIZE;
+                    const by = b.currentY || b.targetY;
+
+                    if (ball.x > bx && ball.x < bx + BLOCK_SIZE && ball.y > by && ball.y < by + BLOCK_SIZE) {
+                        b.hp -= 1;
+                        
+                        if (b.type === "triangle") {
+                            let temp = ball.dx;
+                            ball.dx = -ball.dy;
+                            ball.dy = -temp;
+                        } else {
+                            ball.dy *= -1;
+                        }
+
+                        if (b.hp <= 0) {
+                            const centerX = bx + BLOCK_SIZE / 2;
+                            const centerY = by + BLOCK_SIZE / 2;
+                            if (b.type === "bomb") explode(b.col, b.row);
+                            else createParticles(centerX, centerY, b.color, 8);
+                            blocks.splice(j, 1);
+                        }
+                        break;
+                    }
+                }
+
+                ctx.beginPath();
+                ctx.arc(ball.x, ball.y, ball.radius, 0, Math.PI * 2);
+                ctx.fillStyle = doubleAimTurns > 0 ? "#a55eea" : "#ffffff";
+                ctx.fill();
+            }
+
+            if (newBallsBuffer.length > 0) {
+                balls.push(...newBallsBuffer);
+            }
+
+            if (isShooting && activeCount === 0 && balls.length >= totalBalls) {
+                isShooting = false;
+                isAiming = true;
+                
+                totalBalls += extraBallsGained;
+                extraBallsGained = 0;
+
+                if (doubleAimTurns > 0) {
+                    doubleAimTurns--;
+                    if (doubleAimTurns === 0) {
+                        skillUI.textContent = "NONE";
+                        skillUI.style.color = "#a55eea";
+                    } else {
+                        skillUI.textContent = `DOUBLE AIM (${doubleAimTurns} Turns)`;
+                    }
+                }
+                
+                balls = [];
+                particles = [];
+                if (nextBaseX !== null) {
+                    basePos.x = nextBaseX;
+                    nextBaseX = null;
+                }
+                level++;
+                scoreUI.textContent = level;
+                ballsUI.textContent = totalBalls;
+                spawnRow();
+            }
+
+            drawCannon();
+            requestAnimationFrame(gameLoop);
+        }
+    </script>
+</body>
+</html>
